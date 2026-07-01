@@ -1,0 +1,1052 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>减脂餐随机转盘</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f7f3ea;
+      --ink: #21201c;
+      --muted: #6f6a5d;
+      --line: #ded7c8;
+      --panel: #fffaf0;
+      --green: #277a55;
+      --red: #b84f39;
+      --gold: #c58a24;
+      --shadow: 0 18px 50px rgba(65, 50, 22, .12);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background:
+        linear-gradient(120deg, rgba(39, 122, 85, .12), transparent 38%),
+        linear-gradient(220deg, rgba(184, 79, 57, .12), transparent 42%),
+        var(--bg);
+      color: var(--ink);
+      font-family: "Microsoft YaHei", "PingFang SC", system-ui, sans-serif;
+    }
+
+    button {
+      font: inherit;
+    }
+
+    .app {
+      width: min(1280px, calc(100% - 32px));
+      margin: 0 auto;
+      padding: 28px 0 40px;
+    }
+
+    .topbar {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 18px;
+      align-items: end;
+      margin-bottom: 22px;
+    }
+
+    h1 {
+      margin: 0 0 8px;
+      font-size: clamp(28px, 4vw, 48px);
+      line-height: 1.05;
+      letter-spacing: 0;
+    }
+
+    .subtitle {
+      margin: 0;
+      color: var(--muted);
+      font-size: 16px;
+      line-height: 1.7;
+    }
+
+    .actions {
+      display: flex;
+      gap: 10px;
+      justify-content: flex-end;
+      flex-wrap: wrap;
+    }
+
+    .button {
+      border: 1px solid transparent;
+      border-radius: 8px;
+      padding: 11px 16px;
+      min-height: 44px;
+      background: var(--ink);
+      color: #fff;
+      cursor: pointer;
+      transition: transform .18s ease, box-shadow .18s ease, opacity .18s ease;
+    }
+
+    .button:hover:not(:disabled) {
+      transform: translateY(-1px);
+      box-shadow: 0 10px 22px rgba(33, 32, 28, .18);
+    }
+
+    .button.secondary {
+      background: transparent;
+      color: var(--ink);
+      border-color: var(--line);
+    }
+
+    .button:disabled {
+      cursor: not-allowed;
+      opacity: .5;
+    }
+
+    .status {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .step {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: rgba(255, 250, 240, .74);
+      padding: 12px 14px;
+      min-height: 76px;
+    }
+
+    .step strong {
+      display: block;
+      margin-bottom: 6px;
+      font-size: 14px;
+    }
+
+    .step span {
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.4;
+    }
+
+    .step.active {
+      border-color: rgba(39, 122, 85, .5);
+      background: #f1fff6;
+      box-shadow: 0 0 0 3px rgba(39, 122, 85, .08);
+    }
+
+    .wheels {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 18px;
+      align-items: stretch;
+    }
+
+    .wheel-panel {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: rgba(255, 250, 240, .9);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .panel-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 16px 18px 12px;
+      border-bottom: 1px solid rgba(222, 215, 200, .72);
+    }
+
+    .panel-head h2 {
+      margin: 0;
+      font-size: 22px;
+      letter-spacing: 0;
+    }
+
+    .badge {
+      flex: 0 0 auto;
+      min-width: 62px;
+      border-radius: 999px;
+      padding: 6px 10px;
+      text-align: center;
+      color: #fff;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .badge.vegetables { background: var(--green); }
+    .badge.protein { background: var(--red); }
+    .badge.staple { background: var(--gold); color: #211806; }
+
+    .wheel-wrap {
+      position: relative;
+      display: grid;
+      place-items: center;
+      padding: 18px 16px 8px;
+      min-height: 310px;
+    }
+
+    canvas {
+      display: block;
+      width: min(100%, 290px);
+      aspect-ratio: 1;
+      height: auto;
+      filter: drop-shadow(0 16px 18px rgba(65, 50, 22, .12));
+    }
+
+    .pointer {
+      position: absolute;
+      top: 10px;
+      left: 50%;
+      width: 0;
+      height: 0;
+      transform: translateX(-50%);
+      border-left: 14px solid transparent;
+      border-right: 14px solid transparent;
+      border-top: 26px solid var(--ink);
+      filter: drop-shadow(0 4px 5px rgba(0, 0, 0, .18));
+      z-index: 2;
+    }
+
+    .spin {
+      width: calc(100% - 32px);
+      margin: 0 16px 16px;
+      background: var(--green);
+    }
+
+    .wheel-panel[data-section="protein"] .spin {
+      background: var(--red);
+    }
+
+    .wheel-panel[data-section="staple"] .spin {
+      background: var(--gold);
+      color: #211806;
+    }
+
+    .result {
+      display: grid;
+      gap: 10px;
+      padding: 0 18px 18px;
+      flex: 1;
+    }
+
+    .result-name {
+      min-height: 56px;
+      display: grid;
+      align-content: center;
+      border-radius: 8px;
+      border: 1px solid rgba(222, 215, 200, .9);
+      background: #fffdf7;
+      padding: 12px;
+      font-size: 18px;
+      font-weight: 800;
+      line-height: 1.35;
+      overflow-wrap: anywhere;
+    }
+
+    .meta {
+      display: grid;
+      gap: 8px;
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.58;
+    }
+
+    .meta b {
+      color: var(--ink);
+    }
+
+    .summary {
+      margin-top: 18px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fffdf7;
+      padding: 18px;
+    }
+
+    .summary h2 {
+      margin: 0 0 12px;
+      font-size: 22px;
+    }
+
+    .meal-list {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .meal-item {
+      min-height: 84px;
+      border-left: 4px solid var(--line);
+      padding: 10px 12px;
+      background: #fff8ec;
+      border-radius: 6px;
+      overflow-wrap: anywhere;
+    }
+
+    .meal-item strong {
+      display: block;
+      margin-bottom: 6px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .meal-item span {
+      font-weight: 800;
+      line-height: 1.35;
+    }
+
+    .empty-note {
+      color: var(--muted);
+      font-size: 15px;
+      line-height: 1.6;
+    }
+
+    @media (max-width: 980px) {
+      .topbar,
+      .wheels,
+      .status,
+      .meal-list {
+        grid-template-columns: 1fr;
+      }
+
+      .actions {
+        justify-content: stretch;
+      }
+
+      .actions .button {
+        flex: 1;
+      }
+
+      .wheel-wrap {
+        min-height: 284px;
+      }
+    }
+
+    @media (max-width: 520px) {
+      .app {
+        width: min(100% - 20px, 1280px);
+        padding-top: 18px;
+      }
+
+      h1 {
+        font-size: 30px;
+      }
+
+      .panel-head {
+        padding: 14px;
+      }
+
+      .wheel-wrap {
+        padding-inline: 10px;
+      }
+
+      .result {
+        padding-inline: 14px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header class="topbar">
+      <div>
+        <h1>减脂餐随机转盘</h1>
+        <p class="subtitle">按顺序抽三次：第一次抽素菜区，第二次抽荤菜区，第三次抽主食区。</p>
+      </div>
+      <div class="actions">
+        <button class="button" id="spinCurrent" type="button">抽当前区域</button>
+        <button class="button secondary" id="reset" type="button">重新抽一餐</button>
+      </div>
+    </header>
+
+    <section class="status" aria-label="抽取步骤">
+      <div class="step active" data-step="vegetables">
+        <strong>1. 素菜区</strong>
+        <span>先抽一份蔬菜，补足体积和膳食纤维。</span>
+      </div>
+      <div class="step" data-step="protein">
+        <strong>2. 荤菜区</strong>
+        <span>再抽一份蛋白质菜，搭配蔬菜成主菜。</span>
+      </div>
+      <div class="step" data-step="staple">
+        <strong>3. 主食区</strong>
+        <span>最后抽主食，组成完整一餐。</span>
+      </div>
+    </section>
+
+    <section class="wheels" aria-label="随机转盘">
+      <article class="wheel-panel" data-section="vegetables">
+        <div class="panel-head">
+          <h2>素菜区</h2>
+          <span class="badge vegetables">22 道</span>
+        </div>
+        <div class="wheel-wrap">
+          <div class="pointer" aria-hidden="true"></div>
+          <canvas width="660" height="660" data-canvas="vegetables"></canvas>
+        </div>
+        <button class="button spin" type="button" data-spin="vegetables">抽素菜</button>
+        <div class="result" data-result="vegetables">
+          <div class="result-name">等待抽取</div>
+          <div class="meta">
+            <div><b>调味料/配菜：</b><span>抽中后显示</span></div>
+            <div><b>做法：</b><span>抽中后显示</span></div>
+          </div>
+        </div>
+      </article>
+
+      <article class="wheel-panel" data-section="protein">
+        <div class="panel-head">
+          <h2>荤菜区</h2>
+          <span class="badge protein">17 道</span>
+        </div>
+        <div class="wheel-wrap">
+          <div class="pointer" aria-hidden="true"></div>
+          <canvas width="660" height="660" data-canvas="protein"></canvas>
+        </div>
+        <button class="button spin" type="button" data-spin="protein" disabled>抽荤菜</button>
+        <div class="result" data-result="protein">
+          <div class="result-name">等待抽取</div>
+          <div class="meta">
+            <div><b>调味料/配菜：</b><span>抽中后显示</span></div>
+            <div><b>做法：</b><span>抽中后显示</span></div>
+          </div>
+        </div>
+      </article>
+
+      <article class="wheel-panel" data-section="staple">
+        <div class="panel-head">
+          <h2>主食区</h2>
+          <span class="badge staple">7 道</span>
+        </div>
+        <div class="wheel-wrap">
+          <div class="pointer" aria-hidden="true"></div>
+          <canvas width="660" height="660" data-canvas="staple"></canvas>
+        </div>
+        <button class="button spin" type="button" data-spin="staple" disabled>抽主食</button>
+        <div class="result" data-result="staple">
+          <div class="result-name">等待抽取</div>
+          <div class="meta">
+            <div><b>调味料/配菜：</b><span>抽中后显示</span></div>
+            <div><b>做法：</b><span>抽中后显示</span></div>
+          </div>
+        </div>
+      </article>
+    </section>
+
+    <section class="summary" aria-label="本餐菜单">
+      <h2>本餐菜单</h2>
+      <div class="meal-list">
+        <div class="meal-item" data-summary="vegetables">
+          <strong>素菜</strong>
+          <span class="empty-note">未抽取</span>
+        </div>
+        <div class="meal-item" data-summary="protein">
+          <strong>荤菜</strong>
+          <span class="empty-note">未抽取</span>
+        </div>
+        <div class="meal-item" data-summary="staple">
+          <strong>主食</strong>
+          <span class="empty-note">未抽取</span>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const menuData =     [
+          {
+                "section": "vegetables",
+                "ingredient": "生菜",
+                "dish": "清水煮生菜",
+                "name": "生菜-清水煮生菜",
+                "seasoning": "无（只用水）",
+                "steps": "水煮：\n1. 锅中烧足量水，大火烧开。\n2. 放入洗净的生菜，用筷子翻动，烫20秒。\n3. 捞出沥水，装盘。"
+          },
+          {
+                "section": "vegetables",
+                "ingredient": "生菜",
+                "dish": "蒜蓉炒生菜",
+                "name": "生菜-蒜蓉炒生菜",
+                "seasoning": "油2g、蒜末、盐",
+                "steps": "炒：\n1. 热锅喷2g油，放入蒜末小火爆香。\n2. 转大火，倒入生菜快速翻炒。\n3. 炒约30秒，生菜变软、体积缩小。\n4. 加盐炒匀，立即出锅。"
+          },
+          {
+                "section": "vegetables",
+                "ingredient": "油麦菜",
+                "dish": "清水煮油麦菜",
+                "name": "油麦菜-清水煮油麦菜",
+                "seasoning": "无（只用水）",
+                "steps": "水煮：\n1. 水烧开。\n2. 下油麦菜烫30秒。\n3. 捞出即可。"
+          },
+          {
+                "section": "vegetables",
+                "ingredient": "油麦菜",
+                "dish": "蒜蓉油麦菜",
+                "name": "油麦菜-蒜蓉油麦菜",
+                "seasoning": "油2g、蒜末、盐",
+                "steps": "炒：\n1. 热锅喷油，爆香蒜末。\n2. 下油麦菜大火快炒。\n3. 炒约1分钟至菜叶变软。\n4. 加盐出锅。"
+          },
+          {
+                "section": "vegetables",
+                "ingredient": "西红柿",
+                "dish": "西红柿鸡蛋汤",
+                "name": "西红柿-西红柿鸡蛋汤",
+                "seasoning": "盐、葱花、鸡蛋2个",
+                "steps": "煮：\n1. 西红柿切粒；鸡蛋打散。\n2. 锅中加水烧开，下西红柿粒煮2分钟。\n3. 转小火，淋入蛋液，待蛋花定型。\n4. 加盐调味，撒葱花盛出。"
+          },
+          {
+                "section": "vegetables",
+                "ingredient": "西红柿",
+                "dish": "番茄炒蛋",
+                "name": "西红柿-番茄炒蛋",
+                "seasoning": "油2g、盐、葱花、鸡蛋2个",
+                "steps": "炒：\n1. 鸡蛋打散；西红柿切块。\n2. 热锅喷油，倒入蛋液炒至凝固成块，盛出。\n3. 锅中再喷少许油，下西红柿块中火翻炒约2分钟，炒出汁水，加盐和代糖。\n4. 倒回鸡蛋，混合均匀，撒葱花出锅。"
+          },
+          {
+                "section": "vegetables",
+                "ingredient": "胡萝卜",
+                "dish": "清水煮胡萝卜粒",
+                "name": "胡萝卜-清水煮胡萝卜粒",
+                "seasoning": "无（只用水）",
+                "steps": "水煮：\n1. 胡萝卜切粒。\n2. 水烧开，下胡萝卜粒煮2分钟。\n3. 捞出即可。"
+          },
+          {
+                "section": "vegetables",
+                "ingredient": "胡萝卜",
+                "dish": "清炒胡萝卜丝",
+                "name": "胡萝卜-清炒胡萝卜丝",
+                "seasoning": "油2g、蒜末、盐、醋（出锅前淋）",
+                "steps": "炒：\n1. 热锅喷油，爆香蒜末。\n2. 下胡萝卜丝，中火翻炒2-3分钟，至胡萝卜丝变软、颜色变深。\n3. 加盐炒匀。\n4. 沿锅边淋几滴醋，翻炒几下出锅。"
+          },
+          {
+                "section": "vegetables",
+                "ingredient": "芹菜",
+                "dish": "清水煮芹菜段",
+                "name": "芹菜-清水煮芹菜段",
+                "seasoning": "无（只用水）",
+                "steps": "水煮：\n1. 芹菜切段。\n2. 水烧开，下芹菜段煮1-2分钟（至断生）。\n3. 捞出即可。"
+          },
+          {
+                "section": "vegetables",
+                "ingredient": "芹菜",
+                "dish": "芹菜炒鸡蛋\n（可提前预制）",
+                "name": "芹菜-芹菜炒鸡蛋\n（可提前预制）",
+                "seasoning": "油2g、蒜末、盐、薄盐生抽、红椒丝（可选）",
+                "steps": "炒：\n1. 芹菜洗净切段；鸡蛋打散加少许盐搅匀。\n2. 热锅喷1g油，倒入蛋液，中小火炒至凝固成块，盛出备用。\n3. 锅中再喷1g油，爆香蒜末，下芹菜段中火翻炒2分钟（中火炒2-3分钟并加少许水焖一下，至芹菜断生、颜色变深绿）。\n4. 倒回鸡蛋块，加盐和白胡椒粉，翻炒30秒混合均匀，出锅。"
+          },
+          {
+                "section": "vegetables",
+                "ingredient": "口蘑",
+                "dish": "干煎口蘑（无油）",
+                "name": "口蘑-干煎口蘑（无油）",
+                "seasoning": "黑胡椒、盐",
+                "steps": "炒：\n1. 不粘锅烧热，不放油。\n2. 口蘑去蒂，窝朝上放入锅中，中小火慢煎。\n3. 煎约5-6分钟，直到窝里渗出液体。\n4. 撒黑胡椒和盐。"
+          },
+          {
+                "section": "vegetables",
+                "ingredient": "杏鲍菇",
+                "dish": "清炒杏鲍菇",
+                "name": "杏鲍菇-清炒杏鲍菇",
+                "seasoning": "油2g、蒜末、青椒丝（可选）、盐",
+                "steps": "炒：\n1. 杏鲍菇撕成条。\n2. 不粘锅烧热（不放油），下杏鲍菇中火干煸，炒出水分，约3-4分钟至变软。\n3. 淋入2g油，加蒜末爆香。\n4. 加入青椒丝和盐，再炒1分钟，出锅。"
+          },
+          {
+                "section": "vegetables",
+                "ingredient": "娃娃菜",
+                "dish": "上汤娃娃菜",
+                "name": "娃娃菜-上汤娃娃菜",
+                "seasoning": "水、皮蛋丁（可选）、姜片、盐",
+                "steps": "水煮：\n1. 锅中加水，放姜片和皮蛋丁烧开。\n2. 下娃娃菜（切条）煮3分钟至软。\n3. 加盐调味。\n4. 盛出即可。"
+          },
+          {
+                "section": "vegetables",
+                "ingredient": "娃娃菜",
+                "dish": "蒜蓉炒娃娃菜",
+                "name": "娃娃菜-蒜蓉炒娃娃菜",
+                "seasoning": "油2g、蒜末、盐",
+                "steps": "炒：\n1. 娃娃菜切条，菜帮和菜叶分开。\n2. 热锅喷油，爆香蒜末。\n3. 先下菜帮，中火炒1分钟至变软。\n4. 再下菜叶，炒1分钟，加盐出锅。"
+          },
+          {
+                "section": "vegetables",
+                "ingredient": "荷兰豆",
+                "dish": "清炒荷兰豆",
+                "name": "荷兰豆-清炒荷兰豆",
+                "seasoning": "油2g、蒜末、盐、少许薄盐生抽",
+                "steps": "炒：\n1. 热锅喷油，爆香蒜末，下荷兰豆中火翻炒1分钟。\n2. 沿锅边淋入2勺开水，盖上锅盖焖1分钟。\n3. 开盖大火收干水分，加盐和生抽炒匀。\n也可以加片状胡萝卜一起炒"
+          },
+          {
+                "section": "vegetables",
+                "ingredient": "包菜",
+                "dish": "手撕包菜（少油）",
+                "name": "包菜-手撕包菜（少油）",
+                "seasoning": "油2g、干辣椒（可选）、蒜末、薄盐生抽",
+                "steps": "炒：\n1. 包菜手撕成片。\n2. 热锅喷油，爆香蒜末和干辣椒。\n3. 下包菜片大火快炒，炒约1-2分钟至包菜变软。\n4. 淋入薄盐生抽和醋，再炒30秒，出锅。"
+          },
+          {
+                "section": "vegetables",
+                "ingredient": "西兰花",
+                "dish": "清水煮西兰花\n（可提前预制）",
+                "name": "西兰花-清水煮西兰花\n（可提前预制）",
+                "seasoning": "无（只用水）",
+                "steps": "水煮：\n1. 西兰花掰小朵。\n2. 水烧开，下西兰花煮2-3分钟。\n3. 捞出即可。"
+          },
+          {
+                "section": "vegetables",
+                "ingredient": "西兰花",
+                "dish": "蒜蓉炒西兰花\n（可提前预制）",
+                "name": "西兰花-蒜蓉炒西兰花\n（可提前预制）",
+                "seasoning": "油2g、蒜末、盐、薄盐生抽",
+                "steps": "炒：\n1. 西兰花掰小朵，水烧开煮2分钟，捞出沥干。\n2. 热锅喷油，爆香蒜末。\n3. 下焯好的西兰花，大火翻炒30秒。\n4. 加盐和少许薄盐生抽，炒匀出锅。"
+          },
+          {
+                "section": "vegetables",
+                "ingredient": "西葫芦",
+                "dish": "清炒西葫芦\n（可提前预制）",
+                "name": "西葫芦-清炒西葫芦\n（可提前预制）",
+                "seasoning": "油2g、蒜片、盐",
+                "steps": "炒：\n1. 西葫芦切片。\n2. 热锅喷油，爆香蒜片。\n3. 下西葫芦片，中大火翻炒2分钟，至瓜片变透明、边缘微焦。\n4. 加盐炒匀出锅。"
+          },
+          {
+                "section": "vegetables",
+                "ingredient": "彩椒",
+                "dish": "彩椒炒肉\n（可提前预制）",
+                "name": "彩椒-彩椒炒肉\n（可提前预制）",
+                "seasoning": "油2g、蒜末、盐、薄盐生抽、预制肉丝/肉片",
+                "steps": "炒：\n1. 彩椒切块。\n2. 热锅喷油，爆香蒜末。\n3. 下预制肉丝/肉片，大火炒1分钟至热透。\n4. 下彩椒块，快炒1分钟，加盐和薄盐生抽炒匀出锅。"
+          },
+          {
+                "section": "vegetables",
+                "ingredient": "芦笋",
+                "dish": "清炒芦笋\n（可提前预制）",
+                "name": "芦笋-清炒芦笋\n（可提前预制）",
+                "seasoning": "油2g、蒜末、黑胡椒、盐",
+                "steps": "炒：\n1. 芦笋切段。烧一锅水，水开后下芦笋焯1分钟，捞出沥干。\n2. 热锅喷油，爆香蒜末。\n3. 下焯好的芦笋，中火翻炒1分钟。\n4. 加盐和黑胡椒炒匀出锅。"
+          },
+          {
+                "section": "vegetables",
+                "ingredient": "黄瓜",
+                "dish": "/",
+                "name": "黄瓜-/",
+                "seasoning": "/",
+                "steps": "最朴素的食材，直接干吃黄瓜"
+          },
+          {
+                "section": "protein",
+                "ingredient": "瘦牛肉",
+                "dish": "卤牛肉片",
+                "name": "瘦牛肉-卤牛肉片",
+                "seasoning": "卤牛肉调料包",
+                "steps": "卤：\n1. 牛腱子切大块，冷水下锅焯水去血沫，捞出。\n2. 另起锅加水没过牛肉，放入调料包（或所有香料）。\n3. 大火烧开转小火，卤40-60分钟。\n4. 关火浸泡2小时以上，捞出切片。可冷藏保存。"
+          },
+          {
+                "section": "protein",
+                "ingredient": "瘦牛肉",
+                "dish": "黑椒牛肉粒",
+                "name": "瘦牛肉-黑椒牛肉粒",
+                "seasoning": "油2g、生抽、黑胡椒、淀粉、蒜末、彩椒或芹菜",
+                "steps": "炒：\n1.选择牛里脊肉，牛肉切丁（约1.5cm），用一勺油、少许盐、生抽、黑胡椒、大蒜粉腌10分钟。\n2.热锅喷油，下牛肉粒，中火煎制，每面煎1-2分钟，至表面金黄焦香，内部任保持粉嫩，盛出备用。\n3.锅留底油，爆香蒜末和配菜（彩椒或芹菜），炒约1分钟。\n4.倒回牛肉粒，再炒30秒混合均匀，立即出锅。"
+          },
+          {
+                "section": "protein",
+                "ingredient": "瘦牛肉",
+                "dish": "西兰花炒牛肉粒",
+                "name": "瘦牛肉-西兰花炒牛肉粒",
+                "seasoning": "油2g、生抽、黑胡椒、淀粉、蒜末、西兰花",
+                "steps": "炒：\n1.西兰花掰小朵，水烧开煮2分钟，捞出沥干；牛肉切丁（约1.5cm），用一勺油、少许盐、生抽、黑胡椒、大蒜粉腌10分钟。\n2.热锅喷油，下牛肉粒，中火煎制，每面煎1-2分钟，至表面金黄焦香，内部任保持粉嫩，盛出备用。\n3.锅留底油，爆香蒜末和西兰花，炒约1分钟（若有水，需将水倒出，防止稀释牛肉香味）。\n4.倒回牛肉粒，再炒30秒混合均匀，立即出锅。"
+          },
+          {
+                "section": "protein",
+                "ingredient": "鲜虾",
+                "dish": "蒸鲜虾",
+                "name": "鲜虾-蒸鲜虾",
+                "seasoning": "姜片（铺底用）",
+                "steps": "蒸：\n 1. 鲜虾去虾线，盘底铺姜片，虾摆在上层。\n2. 蒸锅水烧开，放入虾。\n3. 大火蒸3-5分钟，至虾身变红。\n4. 取出即可。"
+          },
+          {
+                "section": "protein",
+                "ingredient": "鲜虾",
+                "dish": "芦笋炒虾仁",
+                "name": "鲜虾-芦笋炒虾仁",
+                "seasoning": "油2g、蒜末、盐、黑胡椒、芦笋段",
+                "steps": "炒：\n1. 鲜虾去壳取虾仁；芦笋切段，焯水1分钟捞出。\n2. 热锅喷油，爆香蒜末。\n3. 下虾仁，大火炒1分钟至变色卷曲。\n4. 加入芦笋段，撒盐和黑胡椒，再炒30秒出锅。"
+          },
+          {
+                "section": "protein",
+                "ingredient": "盐冻虾",
+                "dish": "青豆胡萝卜粒炒虾仁",
+                "name": "盐冻虾-青豆胡萝卜粒炒虾仁",
+                "seasoning": "油2g、蒜末、盐、青豆、胡萝卜粒",
+                "steps": "炒：\n1. 盐冻虾解冻去壳；青豆和胡萝卜粒焯水2分钟，捞出。\n2. 热锅喷油，爆香蒜末。\n3. 下虾仁炒1分钟至变色。\n4. 加入青豆胡萝卜粒，加盐炒1分钟，出锅。"
+          },
+          {
+                "section": "protein",
+                "ingredient": "盐冻虾",
+                "dish": "西葫芦炒虾仁",
+                "name": "盐冻虾-西葫芦炒虾仁",
+                "seasoning": "油2g、蒜末、盐、西葫芦片",
+                "steps": "炒：\n1. 解冻虾去壳；西葫芦切片。\n2. 热锅喷油，爆香蒜末。\n3. 下虾仁炒1分钟至变色。\n4. 下西葫芦片，中大火炒2分钟至变透明，加盐出锅。"
+          },
+          {
+                "section": "protein",
+                "ingredient": "鸡中翅",
+                "dish": "空气炸锅鸡中翅",
+                "name": "鸡中翅-空气炸锅鸡中翅",
+                "seasoning": "生抽、黑胡椒、蒜末、辣椒粉（可选）",
+                "steps": "空气炸锅：\n1. 鸡翅洗净划刀，用调料腌20分钟。\n2. 空气炸锅180℃预热3分钟。\n3. 放入鸡翅，180℃烤15分钟。\n4. 中途翻面一次，取出。"
+          },
+          {
+                "section": "protein",
+                "ingredient": "鸡中翅",
+                "dish": "少油煎鸡中翅",
+                "name": "鸡中翅-少油煎鸡中翅",
+                "seasoning": "油2g、蒜末、生抽、黑胡椒",
+                "steps": "炒（煎）：\n1. 鸡翅划刀，用生抽、黑胡椒腌15分钟。\n2. 热锅喷油，中小火下鸡翅。\n3. 每面煎约5-6分钟，至两面金黄、筷子能轻松扎透。\n4. 出锅。"
+          },
+          {
+                "section": "protein",
+                "ingredient": "鸡胸肉",
+                "dish": "空气炸锅鸡胸肉",
+                "name": "鸡胸肉-空气炸锅鸡胸肉",
+                "seasoning": "生抽、黑胡椒、蒜末、柠檬汁（可选）",
+                "steps": "空气炸锅：\n1. 鸡胸肉片成两片，用调料腌15分钟。\n2. 空气炸锅180℃预热。\n3. 放入鸡胸肉，180℃烤12-15分钟（根据厚度调整）。\n4. 取出切块。"
+          },
+          {
+                "section": "protein",
+                "ingredient": "鸡胸肉",
+                "dish": "彩椒炒鸡丁",
+                "name": "鸡胸肉-彩椒炒鸡丁",
+                "seasoning": "油2g、生抽、黑胡椒、淀粉、蒜末、彩椒丁",
+                "steps": "炒：\n1. 鸡胸肉切丁，用生抽、黑胡椒、淀粉腌10分钟。\n2. 热锅喷油，下鸡丁大火快炒约2-3分钟，至表面变白、全熟，盛出。\n3. 再喷少许油，爆香蒜末和彩椒丁，炒1分钟。\n4. 倒回鸡丁，炒匀出锅。"
+          },
+          {
+                "section": "protein",
+                "ingredient": "鸡腿肉（去皮）",
+                "dish": "卤鸡腿",
+                "name": "鸡腿肉（去皮）-卤鸡腿",
+                "seasoning": "卤牛肉调料包",
+                "steps": "卤：\n1. 鸡腿去皮，改花刀。\n2. 和卤牛肉一起放入卤汤中。\n3. 大火烧开转小火，卤20分钟。\n4. 关火浸泡1小时，捞出即可。"
+          },
+          {
+                "section": "protein",
+                "ingredient": "鸡腿肉（去皮）",
+                "dish": "杏鲍菇炒鸡腿肉",
+                "name": "鸡腿肉（去皮）-杏鲍菇炒鸡腿肉",
+                "seasoning": "油2g、蒜末、生抽、黑胡椒、杏鲍菇片",
+                "steps": "炒：\n1. 鸡腿肉切小块，用生抽、黑胡椒腌10分钟。\n2. 热锅喷油，下鸡肉中火炒3分钟至熟透，盛出。\n3. 同锅（可补少许油）炒香杏鲍菇片（先干煸再加油，约2分钟）。\n4. 倒回鸡肉，加黑胡椒炒匀出锅。"
+          },
+          {
+                "section": "protein",
+                "ingredient": "鸡蛋",
+                "dish": "水蒸蛋",
+                "name": "鸡蛋-水蒸蛋",
+                "seasoning": "温水（与蛋液比例1.5:1）、盐、葱花（可选）",
+                "steps": "蒸：\n1. 鸡蛋打散，加少许盐，倒入1.5倍温水搅匀。\n2. 过滤到蒸碗中，撇去浮沫，盖保鲜膜扎孔。\n3. 蒸锅水烧开后放入，中小火蒸10-12分钟。\n4. 取出撒葱花。"
+          },
+          {
+                "section": "protein",
+                "ingredient": "鸡蛋",
+                "dish": "卤蛋",
+                "name": "鸡蛋-卤蛋",
+                "seasoning": "卤牛肉调料包",
+                "steps": "卤：\n1. 鸡蛋煮熟剥壳。\n2. 放入卤牛肉的汤中。\n3. 浸泡2小时以上（可冷藏过夜）。\n4. 捞出即可。"
+          },
+          {
+                "section": "protein",
+                "ingredient": "鸡蛋",
+                "dish": "炒蛋（或番茄炒蛋）",
+                "name": "鸡蛋-炒蛋（或番茄炒蛋）",
+                "seasoning": "油2g、盐、葱花、西红柿",
+                "steps": "炒：参考素菜中“番茄炒蛋”步骤。"
+          },
+          {
+                "section": "protein",
+                "ingredient": "猪肉(瘦)",
+                "dish": "芹菜炒肉丝",
+                "name": "猪肉(瘦)-芹菜炒肉丝",
+                "seasoning": "油2g、生抽、白胡椒粉、蒜末、芹菜段",
+                "steps": "炒：\n1. 猪肉切丝，用生抽、白胡椒粉腌10分钟。\n2. 热锅喷油，下肉丝大火快炒1分钟至变色，盛出。\n3. 再喷油，炒香蒜末和芹菜段（芹菜可先焯水1分钟或直接炒2分钟）。\n4. 倒回肉丝，炒匀出锅。"
+          },
+          {
+                "section": "staple",
+                "ingredient": "白米饭",
+                "dish": "白米饭",
+                "name": "白米饭-白米饭",
+                "seasoning": "水",
+                "steps": "煮：\n1. 米洗净，加1.2倍水。\n2. 电饭煲按煮饭键。\n3. 煮熟后焖5分钟再开盖。"
+          },
+          {
+                "section": "staple",
+                "ingredient": "杂粮饭",
+                "dish": "杂粮饭",
+                "name": "杂粮饭-杂粮饭",
+                "seasoning": "水",
+                "steps": "煮：\n1. 糙米+藜麦+小米（2:1:1）提前泡30分钟。\n2. 加1.5倍水，电饭煲煮。\n3. 煮熟后拌匀。"
+          },
+          {
+                "section": "staple",
+                "ingredient": "荞麦面",
+                "dish": "荞麦面",
+                "name": "荞麦面-荞麦面",
+                "seasoning": "水",
+                "steps": "煮：\n1. 水烧开。\n2. 下面条，煮4-5分钟（根据包装说明）。\n3. 捞出过凉水，沥干。"
+          },
+          {
+                "section": "staple",
+                "ingredient": "红薯",
+                "dish": "蒸红薯",
+                "name": "红薯-蒸红薯",
+                "seasoning": "水",
+                "steps": "蒸：切块或整根，放到电饭煲内蒸笼蒸20分钟。"
+          },
+          {
+                "section": "staple",
+                "ingredient": "红薯",
+                "dish": "烤红薯",
+                "name": "红薯-烤红薯",
+                "seasoning": "/",
+                "steps": "烤：空气炸锅200℃烤35分钟。"
+          },
+          {
+                "section": "staple",
+                "ingredient": "玉米",
+                "dish": "煮玉米",
+                "name": "玉米-煮玉米",
+                "seasoning": "水",
+                "steps": "煮：\n1. 水烧开。\n2. 下玉米（甜玉米），煮15分钟。\n3. 捞出。"
+          },
+          {
+                "section": "staple",
+                "ingredient": "玉米",
+                "dish": "蒸玉米",
+                "name": "玉米-蒸玉米",
+                "seasoning": "水",
+                "steps": "蒸：切块或整根，放到电饭煲内蒸笼蒸20分钟。"
+          }
+    ];
+    const sections = {
+      vegetables: {
+        title: '素菜区',
+        color: '#277a55',
+        palette: ['#d8f0c8', '#a9d8a2', '#f1e6ad', '#f0b89d', '#b9d9d4']
+      },
+      protein: {
+        title: '荤菜区',
+        color: '#b84f39',
+        palette: ['#ffd1bc', '#f0a685', '#f6d365', '#c4d6a4', '#b7c9df']
+      },
+      staple: {
+        title: '主食区',
+        color: '#c58a24',
+        palette: ['#ffe7a9', '#f6c66e', '#d8b765', '#c8d8a8', '#e6cab0']
+      }
+    };
+    const drawOrder = ['vegetables', 'protein', 'staple'];
+    const state = {
+      currentStep: 0,
+      spinning: false,
+      rotations: {
+        vegetables: 0,
+        protein: 0,
+        staple: 0
+      },
+      picks: {}
+    };
+
+    function bySection(section) {
+      return menuData.filter(item => item.section === section);
+    }
+
+    function fitText(ctx, text, maxWidth, maxChars) {
+      const compact = text.length > maxChars ? `${text.slice(0, maxChars - 1)}…` : text;
+      if (ctx.measureText(compact).width <= maxWidth) {
+        return compact;
+      }
+      let clipped = compact;
+      while (clipped.length > 2 && ctx.measureText(`${clipped.slice(0, -1)}…`).width > maxWidth) {
+        clipped = clipped.slice(0, -1);
+      }
+      return `${clipped.slice(0, -1)}…`;
+    }
+
+    function renderWheel(section) {
+      const canvas = document.querySelector(`[data-canvas="${section}"]`);
+      const ctx = canvas.getContext('2d');
+      const items = bySection(section);
+      const { palette, color, title } = sections[section];
+      const size = canvas.width;
+      const center = size / 2;
+      const radius = center - 24;
+      const slice = Math.PI * 2 / Math.max(items.length, 1);
+
+      ctx.clearRect(0, 0, size, size);
+      ctx.save();
+      ctx.translate(center, center);
+      ctx.rotate(state.rotations[section]);
+
+      if (!items.length) {
+        ctx.beginPath();
+        ctx.arc(0, 0, radius, 0, Math.PI * 2);
+        ctx.fillStyle = '#efe8d9';
+        ctx.fill();
+      }
+
+      items.forEach((item, index) => {
+        const start = index * slice - Math.PI / 2;
+        const end = start + slice;
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.arc(0, 0, radius, start, end);
+        ctx.closePath();
+        ctx.fillStyle = palette[index % palette.length];
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(255,255,255,.9)';
+        ctx.lineWidth = 3;
+        ctx.stroke();
+
+        ctx.save();
+        ctx.rotate(start + slice / 2);
+        ctx.textAlign = 'right';
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = '#221f18';
+        ctx.font = items.length > 18 ? '700 22px Microsoft YaHei, sans-serif' : '700 26px Microsoft YaHei, sans-serif';
+        ctx.fillText(fitText(ctx, item.name, radius - 80, items.length > 18 ? 8 : 10), radius - 22, 0);
+        ctx.restore();
+      });
+
+      ctx.restore();
+      ctx.beginPath();
+      ctx.arc(center, center, 82, 0, Math.PI * 2);
+      ctx.fillStyle = '#fffdf7';
+      ctx.fill();
+      ctx.lineWidth = 8;
+      ctx.strokeStyle = color;
+      ctx.stroke();
+      ctx.fillStyle = color;
+      ctx.font = '800 34px Microsoft YaHei, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(title, center, center - 6);
+      ctx.fillStyle = '#6f6a5d';
+      ctx.font = '700 18px Microsoft YaHei, sans-serif';
+      ctx.fillText(`${items.length} 道`, center, center + 34);
+    }
+
+    function updateControls() {
+      document.querySelectorAll('[data-spin]').forEach(button => {
+        const section = button.dataset.spin;
+        button.disabled = state.spinning || drawOrder[state.currentStep] !== section;
+      });
+
+      document.querySelector('#spinCurrent').disabled = state.spinning || state.currentStep >= drawOrder.length;
+      document.querySelectorAll('.step').forEach(step => {
+        step.classList.toggle('active', step.dataset.step === drawOrder[state.currentStep]);
+      });
+
+      if (state.currentStep >= drawOrder.length) {
+        document.querySelector('#spinCurrent').textContent = '本餐已抽完';
+      } else {
+        document.querySelector('#spinCurrent').textContent = `抽${sections[drawOrder[state.currentStep]].title}`;
+      }
+    }
+
+    function showResult(section, item) {
+      const result = document.querySelector(`[data-result="${section}"]`);
+      result.querySelector('.result-name').textContent = item.name;
+      const fields = result.querySelectorAll('.meta span');
+      fields[0].textContent = item.seasoning;
+      fields[1].textContent = item.steps;
+
+      const summary = document.querySelector(`[data-summary="${section}"] span`);
+      summary.textContent = item.name;
+      summary.classList.remove('empty-note');
+    }
+
+    function spin(section) {
+      if (state.spinning || drawOrder[state.currentStep] !== section) {
+        return;
+      }
+
+      const items = bySection(section);
+      if (!items.length) {
+        return;
+      }
+
+      const chosenIndex = Math.floor(Math.random() * items.length);
+      const slice = Math.PI * 2 / items.length;
+      const targetAngle = chosenIndex * slice + slice / 2;
+      const current = state.rotations[section] % (Math.PI * 2);
+      const desired = Math.PI * 2 - targetAngle;
+      const distance = (desired - current + Math.PI * 2) % (Math.PI * 2);
+      const total = Math.PI * 2 * 6 + distance;
+      const start = state.rotations[section];
+      const duration = 3400;
+      const startTime = performance.now();
+
+      state.spinning = true;
+      updateControls();
+
+      function tick(now) {
+        const elapsed = now - startTime;
+        const progress = Math.min(elapsed / duration, 1);
+        const eased = 1 - Math.pow(1 - progress, 4);
+        state.rotations[section] = start + total * eased;
+        renderWheel(section);
+
+        if (progress < 1) {
+          requestAnimationFrame(tick);
+          return;
+        }
+
+        state.rotations[section] = start + total;
+        state.picks[section] = items[chosenIndex];
+        showResult(section, items[chosenIndex]);
+        state.spinning = false;
+        state.currentStep += 1;
+        updateControls();
+      }
+
+      requestAnimationFrame(tick);
+    }
+
+    function resetMeal() {
+      state.currentStep = 0;
+      state.spinning = false;
+      state.rotations = { vegetables: 0, protein: 0, staple: 0 };
+      state.picks = {};
+
+      drawOrder.forEach(section => {
+        renderWheel(section);
+        const result = document.querySelector(`[data-result="${section}"]`);
+        result.querySelector('.result-name').textContent = '等待抽取';
+        const fields = result.querySelectorAll('.meta span');
+        fields[0].textContent = '抽中后显示';
+        fields[1].textContent = '抽中后显示';
+        const summary = document.querySelector(`[data-summary="${section}"] span`);
+        summary.textContent = '未抽取';
+        summary.classList.add('empty-note');
+      });
+
+      updateControls();
+    }
+
+    document.querySelectorAll('[data-spin]').forEach(button => {
+      button.addEventListener('click', () => spin(button.dataset.spin));
+    });
+
+    document.querySelector('#spinCurrent').addEventListener('click', () => {
+      const section = drawOrder[state.currentStep];
+      if (section) {
+        spin(section);
+      }
+    });
+
+    document.querySelector('#reset').addEventListener('click', resetMeal);
+
+    drawOrder.forEach(renderWheel);
+    updateControls();
+  </script>
+</body>
+</html>
