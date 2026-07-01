@@ -1,8 +1,14 @@
 # verify_menu_page.py 使用说明
 
-这个脚本用于把 Excel 菜单同步到 `index.html`，并检查页面里的菜单数据是否正确。
+## 减脂餐转盘使用
+
+减脂餐转盘是html写的，在浏览器中打开就行
+
+![](img/Snipaste_2026-07-01_09-31-59.png)
 
 ## 准备
+
+verify_menu_page.py这个脚本用于把 Excel 菜单同步到 `index.html`，并检查页面里的菜单数据是否正确。
 
 安装运行环境
 
@@ -36,9 +42,11 @@ python verify_menu_page.py --update
 menu page verification passed
 ```
 
+![](img/Snipaste_2026-07-01_09-33-19.png) 
+
 ## Excel 格式
 
-脚本从第 2 行开始读取：
+脚本从第 2 行开始
 
 | 列   | 内容                 |
 | --- | ------------------ |
@@ -49,6 +57,8 @@ menu page verification passed
 | E   | 制作步骤               |
 
 食材、菜品、调料、制作步骤都需要填写。
+
+![](img/Snipaste_2026-07-01_09-33-48.png)
 
 ## 常见问题
 
